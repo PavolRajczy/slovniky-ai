@@ -38,7 +38,7 @@ The assistant can also run without Dataspecer (`docker compose up --build`, UI a
 | Directory | Description |
 | --- | --- |
 | [`semantic-modeling-assistant-agentic-backend`](semantic-modeling-assistant-agentic-backend) | Backend in Python and FastAPI: REST API, design project workflow, LLM agents, knowledge base and retrieval, ontology management, Dataspecer integration, OFN export. |
-| [`semantic-modeling-assistant-ui-mock`](semantic-modeling-assistant-ui-mock) | Frontend in TypeScript and React (Vite, TanStack Router and Query, Tailwind CSS). Despite the historical name it is the production UI connected to the backend. |
+| [`semantic-modeling-assistant-ui`](semantic-modeling-assistant-ui) | Frontend in TypeScript and React (Vite, TanStack Router and Query, Tailwind CSS). |
 | [`gateway`](gateway) | Nginx configuration that serves Dataspecer, the assistant UI and the backend under one address (`docker-compose.gateway.yml`). |
 | [`ofn-converter`](ofn-converter) | Stand-alone command-line converter of the internal ontology format or the Dataspecer simplified semantic model to OFN Slovníky JSON, with schema validation. Not used by the running assistant, which has its own OFN export. |
 | [`batch-processing`](batch-processing) | **The original prototype**: a batch pipeline that extracts classes, attributes and relationships from legal texts and exports OWL. Kept for reference with its sample texts and outputs; not part of the interactive assistant. |
@@ -73,8 +73,9 @@ Data on disk:
 | Kind | Where |
 | --- | --- |
 | User documentation | [`doc/user-documentation.pdf`](doc/user-documentation.pdf) |
+| Programmer documentation (architecture, domain model, agents, Dataspecer integration, extending) | [`doc/programmer-documentation.pdf`](doc/programmer-documentation.pdf) |
 | Accompanying document (submission overview, fulfilment of the specification) | [`doc/accompanying-document.pdf`](doc/accompanying-document.pdf) |
-| Installation | [`DOCKER.md`](DOCKER.md), [backend README](semantic-modeling-assistant-agentic-backend/README.md), [frontend README](semantic-modeling-assistant-ui-mock/README.md) |
+| Installation | [`DOCKER.md`](DOCKER.md), [backend README](semantic-modeling-assistant-agentic-backend/README.md), [frontend README](semantic-modeling-assistant-ui/README.md) |
 | Specification and project proposal | [`doc/specifikace.tex`](doc/specifikace.tex), [`doc/Projektovy_zamer_Rajczy.tex`](doc/Projektovy_zamer_Rajczy.tex) |
 | API | interactive documentation at `/api/docs` of a running backend |
 | User study | [`doc/user-testing-instructions.md`](doc/user-testing-instructions.md), [`doc/software-project-user-survey.md`](doc/software-project-user-survey.md) |

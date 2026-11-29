@@ -1,4 +1,4 @@
-# Docker — mock UI + agentic backend
+# Docker — UI + agentic backend
 
 
 Dva servisy v `docker-compose.yml`:
