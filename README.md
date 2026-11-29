@@ -6,6 +6,14 @@ Research project (NPRG070) at the Faculty of Mathematics and Physics, Charles Un
 - **Supervisor:** prof. Mgr. Martin Nečaský, Ph.D.
 - **Consultant:** Mgr. Štěpán Stenchlák
 
+> **Hosted instance — no API key needed.** Running the assistant requires an API key for the e-INFRA CZ language model service, which a reviewer may not have. A fully configured deployment (Dataspecer, assistant and backend with a key) therefore runs at <https://ai.preview.dataspecer.com>:
+>
+> - Dataspecer: <https://ai.preview.dataspecer.com/>
+> - Assistant: <https://ai.preview.dataspecer.com/slovniky-ai/>
+> - Interactive API documentation: <https://ai.preview.dataspecer.com/slovniky-ai/api/docs>
+>
+> Create a vocabulary in Dataspecer and open it in the assistant from the Dataspecer editor. The instance is shared, so projects created there are visible to its other users. Running it locally with your own key is described in [Quick start](#quick-start-with-dataspecer).
+
 The semantic modeling assistant helps a domain expert design a vocabulary (ontology) from Czech legal acts with the help of large language models. The assistant proposes, the user decides:
 
 1. A vocabulary is created in [Dataspecer](https://dataspecer.com) and opened in the assistant.
