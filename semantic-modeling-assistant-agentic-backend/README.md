@@ -61,23 +61,28 @@ Once you have a project with domain areas (e.g. after `new_project_workflow_exam
 
 1. **Suggest iterations** – Ask the API to propose modeling iterations for one domain area:
    - `POST /api/projects/{project_id}/iterations/suggest`
-   - Body: `{ "focused_area_id": "<domain_area_id>", "count": 3, "user_instruction": "..." }`
+   - Body: `{ "focused_area_id": "<domain_area_id>", "count": 3, "user_instruction": "...", "goal": "...", "subarea_class_uris": [] }` (only `focused_area_id` is required).
    - Use a `domain_area_id` from your project (e.g. from `GET /api/projects/{project_id}` → `domain_areas[].id`).
 
 2. **List iterations** – `GET /api/projects/{project_id}/iterations` to see planned iterations.
 
-3. **Prepare an iteration** – Generate the task plan and ontology operations for one planned iteration:
-   - `POST /api/projects/{project_id}/iterations/{iteration_id}/prepare`
-   - The iteration becomes the “current” one and gets planned tasks and operations.
+3. **Plan tasks** – `POST /api/projects/{project_id}/iterations/{iteration_id}/tasks/plan` decomposes the iteration into tasks; `GET .../iterations/{iteration_id}/tasks` lists them.
 
-4. **Get prepared operations** (optional) – `GET /api/projects/{project_id}/iterations/current/operations` to inspect operations before applying.
+4. **Prepare operations** – Generate ontology operations without changing the ontology:
+   - one task: `POST /api/projects/{project_id}/iterations/{iteration_id}/tasks/{task_id}/prepare`
+   - the whole iteration: `POST /api/projects/{project_id}/iterations/{iteration_id}/prepare`
+   - The iteration becomes the current one. Only one iteration can be current at a time.
 
-5. **Apply operations** – Apply the ontology edits:
-   - `POST /api/projects/{project_id}/iterations/current/apply` (optionally with a body to filter which operations to apply).
+5. **Review operations** – `GET /api/projects/{project_id}/iterations/{iteration_id}/operations`; individual operations can be edited (`PUT .../operations/{operation_id}`) or deleted (`DELETE .../operations/{operation_id}`).
 
-6. **Finish iteration** – Move the current iteration to finished (endpoint depends on your API; e.g. apply may auto-finish or there is a dedicated “finish” call).
+6. **Apply operations** – `POST /api/projects/{project_id}/iterations/{iteration_id}/apply`
+   - Body `{}` applies all prepared operations and finishes the iteration.
+   - Body `{ "operations": [...] }` applies only the given operations. Their tasks are marked as completed; the iteration is finished when no planned task remains.
+   - If the project is linked to Dataspecer, the vocabulary in Dataspecer and the OFN export are updated after the apply.
 
-You can drive these steps from a script (e.g. `requests` in Python) or from a frontend. OpenAPI docs: `http://localhost:8000/docs` when the API is running.
+To discard prepared operations, use `POST /api/projects/{project_id}/iterations/{iteration_id}/cancel`; the ontology is not changed.
+
+You can drive these steps from a script (e.g. `requests` in Python) or from a frontend. Interactive API documentation: `http://localhost:8000/api/docs` when the API is running (behind the gateway: `http://localhost:3000/slovniky-ai/api/docs`).
 
 ## Where to see the project ontology (working / “fake” ontology)
 
@@ -86,18 +91,23 @@ The ontology that the project is designing is stored in two ways:
 1. **Via API** (when the API is running):
    - `GET /api/projects/{project_id}/ontology`  
    - Returns the current ontology (classes, attributes, relationships) in JSON.
-   - Example: `http://localhost:8000/api/projects/9205edca-b5e8-4f92-961a-cf54dfcceecb/ontology`
+   - `GET /api/projects/{project_id}/ofn` returns the OFN export (JSON-LD, or Turtle with `?format=turtle`).
 
 2. **On disk** (same data, persisted by the ontology store):
    - Directory: `data/ontologies/<safe_uri>/`
    - File: `ontology.json`
    - The folder name is the ontology URI made filesystem-safe (e.g. `https://slovník.gov.cz/datový/turistické-cíle` → `slovník.gov.cz_datový_turistické-cíle`).
-   - For project **9205edca** (Traffic Regulations) the ontology file is:
-     - `data/ontologies/slovník.gov.cz_datový_turistické-cíle/ontology.json`
+   - The project itself, its guidance, activity log and OFN export are in `data/projects/<project_id>/`.
 
-Initially the ontology is empty (`classes`, `attributes`, `relationships` are `{}`). After you **prepare** an iteration and **apply** operations, this file (and the API response) will contain the added classes, attributes, and relationships.
+A new project starts with an empty ontology, or with the content imported from Dataspecer when it was opened from there. After you **prepare** and **apply** operations, this file (and the API response) contains the added classes, attributes, and relationships.
 
 ## Running tests
 
-- **Unit tests:** from `semantic-modeling-assistant-agentic-backend`, run e.g. `python -m pytest tests/`.
-- **API scenario tests:** `.\run_api_tests.ps1` (expects a `tests-api` folder and API server as needed by those tests).
+From `semantic-modeling-assistant-agentic-backend`, run `python -m pytest`. This runs the unit tests and the API tests (FastAPI test client, no running server needed).
+
+Tests marked `live` call e-Sbírka or the LLM API and are skipped by default. To run them, set `RUN_LIVE_TESTS=1` and provide `OPENAI_API_KEY` (e.g. in the `.env` in the repository root):
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+python -m pytest -m live
+```
