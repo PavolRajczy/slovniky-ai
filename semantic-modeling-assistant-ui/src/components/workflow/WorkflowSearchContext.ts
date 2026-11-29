@@ -1,13 +1,11 @@
-import { mockWorkflowContext } from '@/data/mockContent'
-
-/** Resolves URL search + defaults for links in the workflow stepper and context capsule. */
+/** Resolves URL search for links in the workflow stepper and context capsule. */
 export type WorkflowLinkContext = {
   /** Currently active project, propagated via URL search across all routes. */
   projectId: string | undefined
-  domainId: string
-  iterationId: string
+  domainId: string | undefined
+  iterationId: string | undefined
   /** Which task's proposed operations are being reviewed (unique per task). */
-  taskId: string
+  taskId: string | undefined
 }
 
 export function resolveWorkflowContext(search: {
@@ -18,8 +16,8 @@ export function resolveWorkflowContext(search: {
 }): WorkflowLinkContext {
   return {
     projectId: search.projectId,
-    domainId: search.domainId ?? mockWorkflowContext.domainId,
-    iterationId: search.iterationId ?? mockWorkflowContext.iterationId,
-    taskId: search.taskId ?? mockWorkflowContext.taskId,
+    domainId: search.domainId,
+    iterationId: search.iterationId,
+    taskId: search.taskId,
   }
 }
