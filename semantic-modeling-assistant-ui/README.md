@@ -1,4 +1,4 @@
-# Semantic modeling assistant — mock UI
+# Semantic modeling assistant — UI
 
 Production-track frontend for the assistant described in `doc/specifikace.tex` (Frontend section). The app is being wired to the FastAPI backend in [`semantic-modeling-assistant-agentic-backend`](../semantic-modeling-assistant-agentic-backend) screen-by-screen; remaining static placeholders live in `src/data/mockContent.ts` and are removed as each commit lands.
 
@@ -11,7 +11,7 @@ The UI talks to the backend via `VITE_API_BASE_URL` (defaults to `http://localho
 ## Run locally
 
 ```bash
-cd semantic-modeling-assistant-ui-mock
+cd semantic-modeling-assistant-ui
 npm install
 npm run dev
 ```

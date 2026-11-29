@@ -78,7 +78,7 @@ services:
 
   frontend:
     build:
-      context: ./semantic-modeling-assistant-ui-mock
+      context: ./semantic-modeling-assistant-ui
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: same-origin

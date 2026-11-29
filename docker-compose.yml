@@ -1,4 +1,4 @@
-# Mock UI + agentic backend for local Docker Desktop.
+# UI + agentic backend for local Docker Desktop.
 #
 # 1. Put OPENAI_API_KEY in the repo-root .env (see .env.example).
 #    Optional: OPENAI_BASE_URL, for example https://llm.ai.e-infra.cz/v1/
@@ -44,7 +44,7 @@ services:
 
   frontend:
     build:
-      context: ./semantic-modeling-assistant-ui-mock
+      context: ./semantic-modeling-assistant-ui
       dockerfile: Dockerfile
       args:
         # Same-origin: the UI calls /api and nginx proxies to backend.

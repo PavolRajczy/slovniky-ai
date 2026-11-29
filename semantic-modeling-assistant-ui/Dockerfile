@@ -1,4 +1,4 @@
-# Semantic Modeling Assistant — mock UI
+# Semantic Modeling Assistant — UI
 FROM node:22-alpine AS build
 
 WORKDIR /app
