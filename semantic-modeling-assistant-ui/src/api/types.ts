@@ -249,6 +249,8 @@ export type ProjectActivityEventType =
   | 'ontology_exported'
   | 'dataspecer_synced'
   | 'dataspecer_sync_failed'
+  | 'dataspecer_pulled'
+  | 'dataspecer_pull_failed'
 
 export type ProjectActivityActor = 'user' | 'assistant'
 

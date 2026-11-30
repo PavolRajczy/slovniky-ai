@@ -94,6 +94,8 @@ class ProjectActivityEventType(str, Enum):
     ONTOLOGY_EXPORTED = "ontology_exported"
     DATASPECER_SYNCED = "dataspecer_synced"
     DATASPECER_SYNC_FAILED = "dataspecer_sync_failed"
+    DATASPECER_PULLED = "dataspecer_pulled"
+    DATASPECER_PULL_FAILED = "dataspecer_pull_failed"
 
 @dataclass
 class ProjectActivityEvent:
