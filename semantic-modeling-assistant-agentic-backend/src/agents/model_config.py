@@ -1,9 +1,8 @@
 """
 Model names and API origin for the agents.
 
-The values are resolved in llm.provider so batch processing and the backend
-share one configuration. This module keeps the names the rest of the backend
-already imports.
+The values are resolved in llm.provider. This module keeps the names the rest
+of the backend already imports.
 """
 from llm.provider import (
     BASE_URL_ENV_VAR,

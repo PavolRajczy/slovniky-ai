@@ -54,7 +54,6 @@ The assistant can also run without Dataspecer (`docker compose up --build`, UI a
 | [`semantic-modeling-assistant-ui`](semantic-modeling-assistant-ui) | Frontend in TypeScript and React (Vite, TanStack Router and Query, Tailwind CSS). |
 | [`gateway`](gateway) | Nginx configuration that serves Dataspecer, the assistant UI and the backend under one address (`docker-compose.gateway.yml`). |
 | [`ofn-converter`](ofn-converter) | Stand-alone command-line converter of the internal ontology format or the Dataspecer simplified semantic model to OFN Slovníky JSON, with schema validation. Not used by the running assistant, which has its own OFN export. |
-| [`batch-processing`](batch-processing) | **The original prototype**: a batch pipeline that extracts classes, attributes and relationships from legal texts and exports OWL. Kept for reference with its sample texts and outputs; not part of the interactive assistant. |
 | [`doc`](doc) | Project proposal, specification, user documentation, accompanying document and user study materials. |
 
 ## Architecture
@@ -93,7 +92,6 @@ Data on disk:
 | API | interactive documentation at `/api/docs` of a running backend |
 | User study | [`doc/user-testing-instructions.md`](doc/user-testing-instructions.md), [`doc/software-project-user-survey.md`](doc/software-project-user-survey.md) |
 | OFN converter | [`ofn-converter/README.md`](ofn-converter/README.md) |
-| Original prototype | [`batch-processing/SETUP_AND_TEST.md`](batch-processing/SETUP_AND_TEST.md) |
 
 ## Tests
 
