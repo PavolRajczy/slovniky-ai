@@ -25,6 +25,11 @@ def project(*legal_documents: KnowledgeDocument) -> SimpleNamespace:
     return SimpleNamespace(id=PROJECT_ID, legalKnowledgeBase=list(legal_documents), expertKnowledgeBase=[])
 
 
+def serve_unlinked_project(project_service, *legal_documents: KnowledgeDocument) -> None:
+    project_service.load_project.return_value = project(*legal_documents)
+    project_service.pull_ontology_from_dataspecer.return_value = None
+
+
 def unavailable(model_name: str) -> AIServiceUnavailableError:
     return AIServiceUnavailableError(model_name, TimeoutError("Request timed out."))
 
@@ -32,7 +37,7 @@ def unavailable(model_name: str) -> AIServiceUnavailableError:
 @patch(f"{CONTROLLER}.activity_service")
 @patch(f"{CONTROLLER}.design_project_service")
 def test_planning_reports_an_unresponsive_chat_model(project_service, activity_service):
-    project_service.load_project.return_value = project()
+    serve_unlinked_project(project_service)
     project_service.initialize_iteration_tasks.side_effect = unavailable("mini")
 
     response = client.post(PLAN_TASKS_URL, json={})
@@ -45,7 +50,7 @@ def test_planning_reports_an_unresponsive_chat_model(project_service, activity_s
 @patch(f"{CONTROLLER}.activity_service")
 @patch(f"{CONTROLLER}.design_project_service")
 def test_planning_reports_an_unresponsive_embedding_model(project_service, activity_service, index_service):
-    project_service.load_project.return_value = project(KnowledgeDocument(id="doc", title="Doc", content=None, contentSummary=None))
+    serve_unlinked_project(project_service, KnowledgeDocument(id="doc", title="Doc", content=None, contentSummary=None))
     index_service.has_document.return_value = False
     index_service.add_document.side_effect = unavailable("nemotron-3-5-embed-8b")
 
@@ -59,7 +64,7 @@ def test_planning_reports_an_unresponsive_embedding_model(project_service, activ
 @patch(f"{CONTROLLER}.activity_service")
 @patch(f"{CONTROLLER}.design_project_service")
 def test_a_slow_ai_call_does_not_block_other_requests(project_service, activity_service):
-    project_service.load_project.return_value = project()
+    serve_unlinked_project(project_service)
     model_answered = threading.Event()
 
     def wait_for_the_model(**kwargs):

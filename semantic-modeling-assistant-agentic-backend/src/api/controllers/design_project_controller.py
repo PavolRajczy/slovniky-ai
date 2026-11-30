@@ -202,6 +202,55 @@ def _sync_project_to_dataspecer(project_id: str, iteration_id: Optional[str] = N
     return True, None
 
 
+def _pull_project_from_dataspecer(project_id: str) -> None:
+    """
+    Bring changes made in the linked Dataspecer vocabulary into the project before the assistant reads it.
+
+    Local changes whose push failed are pushed again first, so the pull cannot overwrite them.
+    A failed pull never raises; the assistant then works with the project ontology as it is.
+    """
+    if _last_dataspecer_push_failed(project_id):
+        synced, _ = _sync_project_to_dataspecer(project_id)
+        if not synced:
+            _record_dataspecer_pull_failure(project_id, "Local changes are not in Dataspecer yet, so the vocabulary was not pulled.")
+            return
+    try:
+        changes = design_project_service.pull_ontology_from_dataspecer(project_id)
+    except DataspecerLinkError as error:
+        logger.warning("Dataspecer pull failed for project %s: %s", project_id, error)
+        _record_dataspecer_pull_failure(project_id, str(error))
+        return
+    if not changes:
+        return
+    regenerate_and_save_project_ofn(project_id, design_project_service.load_project(project_id).designedOntology)
+    activity_service.record(
+        project_id=project_id,
+        type=ProjectActivityEventType.DATASPECER_PULLED,
+        actor=ProjectActivityActor.USER,
+        summary=f"Brought {changes} change(s) from the linked Dataspecer vocabulary",
+        detail={"changeCount": changes},
+    )
+
+
+def _last_dataspecer_push_failed(project_id: str) -> bool:
+    latest = activity_service.list_events(
+        project_id,
+        types=[ProjectActivityEventType.DATASPECER_SYNCED, ProjectActivityEventType.DATASPECER_SYNC_FAILED],
+        limit=1,
+    )
+    return bool(latest) and latest[0].type == ProjectActivityEventType.DATASPECER_SYNC_FAILED
+
+
+def _record_dataspecer_pull_failure(project_id: str, error: str) -> None:
+    activity_service.record(
+        project_id=project_id,
+        type=ProjectActivityEventType.DATASPECER_PULL_FAILED,
+        actor=ProjectActivityActor.USER,
+        summary="Could not bring changes from the linked Dataspecer vocabulary",
+        detail={"error": error},
+    )
+
+
 def _convert_domain_area_to_model(area: KnowledgeDomainArea) -> KnowledgeDomainAreaModel:
     """Convert domain KnowledgeDomainArea to API model."""
     return KnowledgeDomainAreaModel(
@@ -732,10 +781,12 @@ def open_project_from_dataspecer(request: OpenFromDataspecerRequest):
     Open the project linked to a Dataspecer vocabulary.
 
     Creates the project and imports the vocabulary semantic model when this package id is not stored yet.
+    An already stored project first takes over what changed in the vocabulary since.
     """
     try:
         project = design_project_service.open_from_dataspecer(request.package_iri)
-        return _convert_project_to_model(project)
+        _pull_project_from_dataspecer(project.id)
+        return _convert_project_to_model(design_project_service.load_project(project.id))
     except DataspecerLinkError as error:
         raise HTTPException(status_code=error.status_code, detail=str(error))
     except Exception as error:
@@ -1694,6 +1745,7 @@ def generate_domain_areas(project_id: str, request: GenerateDomainAreasRequest):
     """
     try:
         logger.info(f"Generating domain areas for project: {project_id}")
+        _pull_project_from_dataspecer(project_id)
         areas = design_project_service.generate_domain_areas(
             project_id=project_id,
             user_instruction=request.user_instruction or ""
@@ -1958,6 +2010,7 @@ def reidentify_domain_areas(project_id: str, request: ReidentifyDomainAreasReque
     """
     try:
         logger.info(f"Reidentifying domain areas for project: {project_id}")
+        _pull_project_from_dataspecer(project_id)
         areas = design_project_service.reidentify_domain_areas(
             project_id=project_id,
             user_instruction=request.user_instruction
@@ -2141,6 +2194,8 @@ def suggest_iterations(project_id: str, request: SuggestIterationsRequest):
     try:
         logger.info(f"Suggesting iterations for project: {project_id}, area: {request.focused_area_id}")
         
+        _pull_project_from_dataspecer(project_id)
+
         # Ensure project documents are indexed before AI operations
         project = design_project_service.load_project(project_id)
         _ensure_project_documents_indexed(project)
@@ -2462,6 +2517,8 @@ def plan_tasks(project_id: str, iteration_id: str, request: PlanTasksRequest):
     try:
         logger.info(f"Planning tasks for iteration: {iteration_id} in project: {project_id}")
         
+        _pull_project_from_dataspecer(project_id)
+
         # Ensure project documents are indexed before AI operations
         project = design_project_service.load_project(project_id)
         _ensure_project_documents_indexed(project)
@@ -2741,6 +2798,8 @@ def prepare_iteration(project_id: str, iteration_id: str):
     try:
         logger.info(f"Preparing iteration: {iteration_id} for project: {project_id}")
         
+        _pull_project_from_dataspecer(project_id)
+
         # Ensure project documents are indexed before AI operations
         project = design_project_service.load_project(project_id)
         _ensure_project_documents_indexed(project)
@@ -2794,6 +2853,7 @@ def prepare_iteration_task(project_id: str, iteration_id: str, task_id: str):
     try:
         logger.info(f"Preparing task: {task_id} in iteration: {iteration_id} for project: {project_id}")
 
+        _pull_project_from_dataspecer(project_id)
         project = design_project_service.load_project(project_id)
         _ensure_project_documents_indexed(project)
 
@@ -2858,6 +2918,7 @@ def regenerate_operation(
     try:
         logger.info(f"Regenerating operation: {operation_id} in iteration: {iteration_id} for project: {project_id}")
 
+        _pull_project_from_dataspecer(project_id)
         project = design_project_service.load_project(project_id)
         _ensure_project_documents_indexed(project)
 
@@ -3250,6 +3311,10 @@ def apply_iteration_changes(project_id: str, iteration_id: str, request: ApplyOp
         
         logger.info(f"Applying {len(operations)} operations to iteration {iteration_id}")
 
+        # The push after apply replaces the whole vocabulary, so edits made in Dataspecer
+        # during the review must be in the project before it.
+        _pull_project_from_dataspecer(project_id)
+
         # Apply moves the iteration to finished and clears currentIteration on the
         # same cached project object, so the name must be read before that call.
         iteration_name = project.currentIteration.name or iteration_id
@@ -3540,6 +3605,7 @@ def generate_operations_from_instruction(project_id: str, request: GenerateOpera
     Returns proposed operations for review; use apply-operations to apply them.
     """
     try:
+        _pull_project_from_dataspecer(project_id)
         operations = design_project_service.generate_operations_from_instruction(
             project_id, request.user_instruction
         )

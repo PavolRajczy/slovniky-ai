@@ -22,6 +22,8 @@ const eventLabels: Record<ProjectActivityEventType, string> = {
   ontology_exported: 'Ontology exported',
   dataspecer_synced: 'Dataspecer updated',
   dataspecer_sync_failed: 'Dataspecer sync failed',
+  dataspecer_pulled: 'Changes taken from Dataspecer',
+  dataspecer_pull_failed: 'Dataspecer changes not taken',
 }
 
 const eventStyles: Record<ProjectActivityEventType, string> = {
@@ -39,6 +41,8 @@ const eventStyles: Record<ProjectActivityEventType, string> = {
   ontology_exported: 'bg-amber-50 text-amber-950',
   dataspecer_synced: 'bg-amber-50 text-amber-950',
   dataspecer_sync_failed: 'bg-rose-50 text-rose-900',
+  dataspecer_pulled: 'bg-amber-50 text-amber-950',
+  dataspecer_pull_failed: 'bg-rose-50 text-rose-900',
 }
 
 type FilterId = 'all' | 'assistant' | 'decisions' | 'guidance' | 'applied'
@@ -69,7 +73,14 @@ const filters: { id: FilterId; label: string; types?: ProjectActivityEventType[]
   {
     id: 'applied',
     label: 'Applied & exported',
-    types: ['iteration_applied', 'ontology_exported', 'dataspecer_synced', 'dataspecer_sync_failed'],
+    types: [
+      'iteration_applied',
+      'ontology_exported',
+      'dataspecer_synced',
+      'dataspecer_sync_failed',
+      'dataspecer_pulled',
+      'dataspecer_pull_failed',
+    ],
   },
 ]
 

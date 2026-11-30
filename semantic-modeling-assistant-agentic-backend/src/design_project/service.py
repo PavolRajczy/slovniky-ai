@@ -9,6 +9,7 @@ from agents.iteration_suggesters.iteration_suggester import IterationSuggesterAg
 from agents.modelers.modeler import ModelerAgent
 from agents.task_planners.task_planner import TaskPlannerAgent
 
+from design_project.dataspecer_inbound import inbound_operations
 from design_project.dataspecer_link import DataspecerLinkError, import_vocabulary, push_vocabulary
 from design_project.domain import AppliedIterationChanges, DesignIteration, DesignProject, DesignTask, DesignTaskPattern, IdentifiedOperation, KnowledgeDomain, KnowledgeDomainArea, DesignTaskStatus, DesignIterationStatus, SkippedOperation
 from design_project.design_task_patterns_factory import DesignTaskPatternsFactory_Basic
@@ -356,7 +357,8 @@ class DesignProjectService:
         Return the project linked to a Dataspecer vocabulary.
 
         When none is stored, import that vocabulary's semantic model and create the project.
-        A later call with the same package id returns the stored project and does not import again.
+        A later call with the same package id returns the stored project; pull_ontology_from_dataspecer
+        brings in what changed in Dataspecer since.
         """
         if not package_iri or not package_iri.strip():
             raise DataspecerLinkError("Dataspecer package IRI is required.", status_code=400)
@@ -388,6 +390,29 @@ class DesignProjectService:
             return False
         push_vocabulary(project.dataspecerPackageIri, project.designedOntology)
         return True
+
+    def pull_ontology_from_dataspecer(self, project_id: str) -> Optional[int]:
+        """
+        Bring changes made in the linked Dataspecer vocabulary into the project's designed ontology.
+
+        Returns None when the project is not linked to Dataspecer, otherwise the number of applied changes.
+
+        Raises:
+            DataspecerLinkError: When Dataspecer cannot be reached or does not supply the vocabulary.
+        """
+        package_iri = self.store.load_project(project_id).dataspecerPackageIri
+        if not package_iri:
+            return None
+        _, remote = import_vocabulary(package_iri)
+        with self._project_lock(project_id):
+            project = self.store.load_project(project_id)
+            operations = inbound_operations(project.designedOntology, remote)
+            if not operations:
+                return 0
+            skipped = self._apply_operations_to_ontology(project.designedOntology, operations)
+            self.store.store_project(project)
+            self.ontology_service.store_ontology(project.designedOntology)
+            return len(operations) - len(skipped)
 
     def find_by_dataspecer_package_iri(self, package_iri: str) -> Optional[DesignProject]:
         """Return the project linked to this Dataspecer vocabulary, if one was stored."""
