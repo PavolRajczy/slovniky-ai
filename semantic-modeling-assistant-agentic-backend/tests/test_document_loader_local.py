@@ -1,111 +1,79 @@
-#!/usr/bin/env python3
-"""
-Test script for LocalKnowledgeDocumentLoader
-"""
-
-import sys
+"""Local expert documents are read into a knowledge-document tree by their headings."""
 import os
-from pathlib import Path
+import sys
 
-# Add the src directory to the path
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-src_path = os.path.join(project_root, 'src')
-sys.path.insert(0, src_path)
+import pytest
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 from knowledge_base.document_loaders.document_loader_local import LocalKnowledgeDocumentLoader
 
+DOCUMENT_ID = "https://localhost/metodika.docx"
+MARKDOWN = """Úvodní text metodiky.
 
-def test_local_document_loader():
-    """Test the LocalKnowledgeDocumentLoader with a sample document."""
-    
-    print("Testing LocalKnowledgeDocumentLoader...")
-    
-    # Initialize the loader
-    loader = LocalKnowledgeDocumentLoader(base_dir="data_test/knowledge_base/local")
-    
-    # Test document ID
-    document_id = "https://localhost/silnicni-vozidla-expert-knowledge.docx"
-    
-    try:
-        # Load the document
-        print(f"Loading document: {document_id}")
-        doc = loader.load_document(document_id)
-        
-        if doc:
-            print("✅ Document loaded successfully!")
-            print(f"Document ID: {doc.id}")
-            print(f"Document Title: {doc.title}")
-            print(f"Document Type: {doc.elementType}")
-            print(f"Content length: {len(doc.content) if doc.content else 0} characters")
-            print("\nFirst 200 characters of content:")
-            print(doc.content[:200] if doc.content else "No content")
-            print("...")
-            return True
-        else:
-            print("❌ Document loading returned None")
-            return False
-            
-    except Exception as e:
-        print(f"❌ Error loading document: {e}")
-        return False
+# Vozidla
+
+Obecná ustanovení o vozidlech.
+
+## Registrace
+
+Vozidlo se zapisuje do registru.
+
+# Řidiči
+
+Ustanovení o řidičích.
+"""
 
 
-def test_invalid_document_id():
-    """Test the loader with invalid document ID format."""
-    
-    print("\nTesting invalid document ID format...")
-    
-    loader = LocalKnowledgeDocumentLoader(base_dir="data_test/knowledge_base/local")
-    invalid_id = "invalid-format"
-    
-    try:
-        doc = loader.load_document(invalid_id)
-        print("❌ Should have raised ValueError for invalid format")
-        return False
-    except ValueError as e:
-        print(f"✅ Correctly raised ValueError: {e}")
-        return True
-    except Exception as e:
-        print(f"❌ Unexpected error: {e}")
-        return False
+def store_document_with_markdown_cache(base_dir) -> None:
+    document_dir = base_dir / "metodika"
+    document_dir.mkdir(parents=True)
+    (document_dir / "metodika.docx").write_bytes(b"docx")
+    (document_dir / "metodika.md").write_text(MARKDOWN, encoding="utf-8")
 
 
-def test_nonexistent_file():
-    """Test the loader with a non-existent file."""
-    
-    print("\nTesting non-existent file...")
-    
-    loader = LocalKnowledgeDocumentLoader(base_dir="data_test/knowledge_base/local")
-    missing_file_id = "https://localhost/nonexistent-file.txt"
-    
-    try:
-        doc = loader.load_document(missing_file_id)
-        print("❌ Should have raised FileNotFoundError for missing file")
-        return False
-    except FileNotFoundError as e:
-        print(f"✅ Correctly raised FileNotFoundError: {e}")
-        return True
-    except Exception as e:
-        print(f"❌ Unexpected error: {e}")
-        return False
+def test_headings_become_the_document_hierarchy(tmp_path):
+    store_document_with_markdown_cache(tmp_path)
+    loader = LocalKnowledgeDocumentLoader(base_dir=str(tmp_path))
+
+    document = loader.load_document(DOCUMENT_ID)
+
+    assert document.id == DOCUMENT_ID
+    assert document.elementType == "Document"
+    assert document.content == "Úvodní text metodiky."
+    assert [chapter.title for chapter in document.childElements] == ["Vozidla", "Řidiči"]
+    vehicles = document.childElements[0]
+    assert vehicles.elementType == "Chapter"
+    assert vehicles.content == "Obecná ustanovení o vozidlech."
+    assert vehicles.parentElement is document
+    registration = vehicles.childElements[0]
+    assert registration.title == "Registrace"
+    assert registration.elementType == "Section"
+    assert registration.content == "Vozidlo se zapisuje do registru."
+    assert registration.parentElement is vehicles
+    assert registration.id.startswith(f"{DOCUMENT_ID}#")
 
 
-if __name__ == "__main__":
-    print("Running LocalKnowledgeDocumentLoader tests...\n")
-    
-    test_results = []
-    test_results.append(test_local_document_loader())
-    test_results.append(test_invalid_document_id())
-    test_results.append(test_nonexistent_file())
-    
-    passed = sum(test_results)
-    total = len(test_results)
-    
-    print(f"\nTest Results: {passed}/{total} tests passed")
-    
-    if passed == total:
-        print("🎉 All tests passed!")
-        sys.exit(0)
-    else:
-        print("💥 Some tests failed!")
-        sys.exit(1)
+def test_second_load_returns_the_same_tree_from_cache(tmp_path):
+    store_document_with_markdown_cache(tmp_path)
+    first = LocalKnowledgeDocumentLoader(base_dir=str(tmp_path)).load_document(DOCUMENT_ID)
+    (tmp_path / "metodika" / "metodika.md").unlink()
+
+    second = LocalKnowledgeDocumentLoader(base_dir=str(tmp_path)).load_document(DOCUMENT_ID)
+
+    assert [chapter.title for chapter in second.childElements] == [chapter.title for chapter in first.childElements]
+    assert second.childElements[0].childElements[0].content == "Vozidlo se zapisuje do registru."
+
+
+def test_document_id_without_localhost_prefix_is_rejected(tmp_path):
+    loader = LocalKnowledgeDocumentLoader(base_dir=str(tmp_path))
+
+    with pytest.raises(ValueError):
+        loader.load_document("invalid-format")
+
+
+def test_missing_file_raises_file_not_found(tmp_path):
+    loader = LocalKnowledgeDocumentLoader(base_dir=str(tmp_path))
+
+    with pytest.raises(FileNotFoundError):
+        loader.load_document("https://localhost/nonexistent-file.docx")

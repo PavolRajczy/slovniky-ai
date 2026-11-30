@@ -1,6 +1,6 @@
 # Semantic modeling assistant — UI
 
-Production-track frontend for the assistant described in `doc/specifikace.tex` (Frontend section). The app is being wired to the FastAPI backend in [`semantic-modeling-assistant-agentic-backend`](../semantic-modeling-assistant-agentic-backend) screen-by-screen; remaining static placeholders live in `src/data/mockContent.ts` and are removed as each commit lands.
+Frontend for the assistant described in `doc/specifikace.tex` (Frontend section). All screens work with the FastAPI backend in [`semantic-modeling-assistant-agentic-backend`](../semantic-modeling-assistant-agentic-backend).
 
 Stack: **TypeScript**, **React**, **Vite**, **TanStack Router**, **TanStack Query**, **Tailwind CSS v4** (same family as the specification).
 

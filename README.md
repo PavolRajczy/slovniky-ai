@@ -6,7 +6,7 @@ Research project (NPRG070) at the Faculty of Mathematics and Physics, Charles Un
 - **Supervisor:** prof. Mgr. Martin Nečaský, Ph.D.
 - **Consultant:** Mgr. Štěpán Stenchlák
 
-> **Hosted instance — no API key needed.** Running the assistant requires an API key for the e-INFRA CZ language model service, which a reviewer may not have. A fully configured deployment (Dataspecer, assistant and backend with a key) therefore runs at <https://ai.preview.dataspecer.com>:
+> **Hosted instance — no API key needed.** Running the assistant requires an API key for a language model service (e-INFRA CZ or OpenAI), which a reviewer may not have. A fully configured deployment (Dataspecer, assistant and backend with a key) therefore runs at <https://ai.preview.dataspecer.com>:
 >
 > - Dataspecer: <https://ai.preview.dataspecer.com/>
 > - Assistant: <https://ai.preview.dataspecer.com/slovniky-ai/>
@@ -24,7 +24,12 @@ The semantic modeling assistant helps a domain expert design a vocabulary (ontol
 
 ## Quick start (with Dataspecer)
 
-Requirements: Docker with Docker Compose and an API key for the OpenAI-compatible LLM service of e-INFRA CZ (<https://chat.ai.e-infra.cz>, *Account → API keys*). The backend does not start without the key.
+Requirements: Docker with Docker Compose and an API key for the LLM service. Two services are supported:
+
+- **e-INFRA CZ** (<https://chat.ai.e-infra.cz>, *Account → API keys*). `.env.example` is set up for it.
+- **OpenAI API** (<https://platform.openai.com>). In `.env`, remove `OPENAI_BASE_URL` (the default is `https://api.openai.com/v1`) and set the models, for example `OPENAI_MODEL=gpt-4o`, `OPENAI_MODEL_MINI=gpt-4o-mini`, `OPENAI_EMBEDDING_MODEL=text-embedding-3-large` and `OPENAI_EMBEDDING_DIMENSION=3072`.
+
+The backend does not start without the key.
 
 ```powershell
 copy .env.example .env     # then set OPENAI_API_KEY in .env
@@ -54,7 +59,7 @@ The assistant can also run without Dataspecer (`docker compose up --build`, UI a
 
 ## Architecture
 
-The architecture follows the C4 diagrams in the specification (`doc/specifikace.tex`). The ontology designer works in the **assistant frontend**, which calls the **assistant backend** over REST. The backend calls the **LLM provider** (e-INFRA CZ) and **Dataspecer**, and keeps all its state in files under `semantic-modeling-assistant-agentic-backend/data/`.
+The architecture follows the C4 diagrams in the specification (`doc/specifikace.tex`). The ontology designer works in the **assistant frontend**, which calls the **assistant backend** over REST. The backend calls the **LLM provider** (e-INFRA CZ or OpenAI) and **Dataspecer**, and keeps all its state in files under `semantic-modeling-assistant-agentic-backend/data/`.
 
 | C4 component | Code (`semantic-modeling-assistant-agentic-backend/src/`) |
 | --- | --- |
