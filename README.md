@@ -86,7 +86,7 @@ Data on disk:
 | --- | --- |
 | User documentation | [`doc/user-documentation.pdf`](doc/user-documentation.pdf) |
 | Programmer documentation (architecture, domain model, agents, Dataspecer integration, extending) | [`doc/programmer-documentation.pdf`](doc/programmer-documentation.pdf) |
-| Accompanying document (submission overview, fulfilment of the specification) | [`doc/accompanying-document.pdf`](doc/accompanying-document.pdf) |
+| Accompanying document (submission overview, deviations from the specification) | [`doc/accompanying-document.pdf`](doc/accompanying-document.pdf) |
 | Installation | [`DOCKER.md`](DOCKER.md), [backend README](semantic-modeling-assistant-agentic-backend/README.md), [frontend README](semantic-modeling-assistant-ui/README.md) |
 | Specification and project proposal | [`doc/specifikace.tex`](doc/specifikace.tex), [`doc/Projektovy_zamer_Rajczy.tex`](doc/Projektovy_zamer_Rajczy.tex) |
 | API | interactive documentation at `/api/docs` of a running backend |
