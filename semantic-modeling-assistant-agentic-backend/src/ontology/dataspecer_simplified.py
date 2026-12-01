@@ -75,7 +75,7 @@ def _iri_to_full(iri: str, base_uri: str) -> str:
     return base.rstrip("/") + "#" + iri
 
 
-def _is_in_base_namespace(uri_str: str, base_uri: str) -> bool:
+def is_in_base_namespace(uri_str: str, base_uri: str) -> bool:
     """True if uri_str is in the ontology base namespace (not an external vocabulary)."""
     if not uri_str or not uri_str.startswith("http"):
         return False
@@ -107,7 +107,7 @@ def ontology_to_simplified(ontology: Ontology) -> Dict[str, Any]:
     classes_out: List[Dict[str, Any]] = []
     for cls in ontology.classes.values():
         uri_str = str(cls.uri)
-        if not _is_in_base_namespace(uri_str, base_uri):
+        if not is_in_base_namespace(uri_str, base_uri):
             continue
         iri = _iri_to_simplified(uri_str, base_uri)
         title = cls.label or ""
@@ -117,7 +117,7 @@ def ontology_to_simplified(ontology: Ontology) -> Dict[str, Any]:
     attributes_out: List[Dict[str, Any]] = []
     for attr in ontology.attributes.values():
         uri_str = str(attr.uri)
-        if not _is_in_base_namespace(uri_str, base_uri):
+        if not is_in_base_namespace(uri_str, base_uri):
             continue
         iri = _iri_to_simplified(uri_str, base_uri)
         title = attr.label or ""
@@ -157,7 +157,7 @@ def ontology_to_simplified(ontology: Ontology) -> Dict[str, Any]:
 
     relationships_out: List[Dict[str, Any]] = []
     for rel in ontology.relationships.values():
-        if not _is_in_base_namespace(str(rel.uri), base_uri):
+        if not is_in_base_namespace(str(rel.uri), base_uri):
             continue
         iri = _iri_to_simplified(str(rel.uri), base_uri)
         title = rel.label or ""
@@ -178,12 +178,12 @@ def ontology_to_simplified(ontology: Ontology) -> Dict[str, Any]:
 
     generalizations_out: List[Dict[str, Any]] = []
     for cls in ontology.classes.values():
-        if not _is_in_base_namespace(str(cls.uri), base_uri):
+        if not is_in_base_namespace(str(cls.uri), base_uri):
             continue
         for gen in cls.generalizations or []:
             if not getattr(gen, "uri", None):
                 continue
-            if not _is_in_base_namespace(str(gen.uri), base_uri):
+            if not is_in_base_namespace(str(gen.uri), base_uri):
                 continue
             general_iri = _iri_to_simplified(str(gen.uri), base_uri)
             special_iri = _iri_to_simplified(str(cls.uri), base_uri)

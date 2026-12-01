@@ -1,4 +1,4 @@
-# Docker — mock UI + agentic backend
+# Docker — UI + agentic backend
 
 
 Dva servisy v `docker-compose.yml`:
@@ -22,7 +22,7 @@ docker compose version
 
 ## 2. Príprava `.env`
 
-V koreni repozitára musí byť `.env` s kľúčom OpenAI. Backend bez neho vôbec nenaštartuje.
+V koreni repozitára musí byť `.env` s API kľúčom k jazykovému modelu, buď e-INFRA CZ, alebo OpenAI. Backend bez neho vôbec nenaštartuje.
 
 Ak `.env` ešte nemáš:
 
@@ -30,7 +30,9 @@ Ak `.env` ešte nemáš:
 copy .env.example .env
 ```
 
-Otvor `.env` a nastav:
+Otvor `.env` a nastav jednu z dvoch možností.
+
+**e-INFRA CZ** (nastavenie z `.env.example`):
 
 ```env
 OPENAI_API_KEY=
@@ -41,9 +43,21 @@ OPENAI_EMBEDDING_MODEL=qwen3-embedding-4b
 OPENAI_EMBEDDING_DIMENSION=2560
 ```
 
-Bez úvodzoviek, bez medzier okolo `=`. Kľúč je z chat.ai.e-infra.cz (Účet → API keys), nie z OpenAI cloudu, a do gitu ho nedávaj.
+Kľúč je z chat.ai.e-infra.cz (Účet → API keys). `OPENAI_MODEL` a `OPENAI_MODEL_MINI` sú názvy z katalógu e-INFRA. Predvolený alias `mini` dnes ukazuje na `gpt-oss-120b`. Dá sa zmeniť na `kimi`, `deepseek`, `glm`, `coder` alebo na presný názov modelu. `OPENAI_EMBEDDING_MODEL` je embedding na tom istom endpointe.
 
-`OPENAI_MODEL` a `OPENAI_MODEL_MINI` sú názvy z katalógu e-INFRA. Predvolený alias `mini` dnes ukazuje na `gpt-oss-120b`. Dá sa zmeniť na `kimi`, `deepseek`, `glm`, `coder` alebo na presný názov modelu. `OPENAI_EMBEDDING_MODEL` je embedding na tom istom endpointe.
+**OpenAI API**:
+
+```env
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o
+OPENAI_MODEL_MINI=gpt-4o-mini
+OPENAI_EMBEDDING_MODEL=text-embedding-3-large
+OPENAI_EMBEDDING_DIMENSION=3072
+```
+
+Kľúč je z platform.openai.com. `OPENAI_BASE_URL` vynechaj, predvolená adresa je `https://api.openai.com/v1`. `OPENAI_EMBEDDING_DIMENSION` musí zodpovedať embedding modelu (`text-embedding-3-small` má 1536).
+
+V oboch prípadoch: bez úvodzoviek, bez medzier okolo `=` a `.env` do gitu nedávaj. Embedding indexy sú viazané na model, s ktorým vznikli. Po zmene embedding modelu ich backend nepoužije a pri ďalšom spracovaní dokumentu ich vytvorí znova.
 
 Po zmene `.env` kontajner znova postav: `docker compose up --build`. V logu backendu je riadok `LLM API base URL`.
 

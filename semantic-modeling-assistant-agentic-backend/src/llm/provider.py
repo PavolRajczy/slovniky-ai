@@ -1,7 +1,6 @@
 """
 LangChain access to an OpenAI-compatible chat API.
 
-The agentic backend and the batch-processing scripts share this factory.
 e-INFRA CZ is that kind of API: one origin, many model names. Pick a model
 with OPENAI_MODEL, OPENAI_MODEL_MINI, or LLM_MODEL_NAME. An empty value
 falls back to the maintained alias ``mini``.
@@ -9,7 +8,7 @@ falls back to the maintained alias ``mini``.
     OPENAI_BASE_URL              API origin, for example https://llm.ai.e-infra.cz/v1/
     OPENAI_MODEL                 task planner and iteration suggester
     OPENAI_MODEL_MINI            modeler, domain-area analyzer, and summarizer
-    LLM_MODEL_NAME               single model for batch scripts; also the fallback
+    LLM_MODEL_NAME               fallback for both models above
     OPENAI_EMBEDDING_MODEL       defaults to qwen3-embedding-4b
     OPENAI_EMBEDDING_DIMENSION   defaults to 2560
 """
@@ -439,7 +438,7 @@ def get_llm_instance() -> BaseChatModel:
     """
     Get an LLM instance using the configured provider.
 
-    Batch scripts use this single model. The agentic backend uses
+    Returns one model for all roles. The agentic backend uses
     create_chat_model with the two role-specific names instead.
     """
     return LLMFactory.create_llm(resolve_llm_config())

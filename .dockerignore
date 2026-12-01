@@ -24,8 +24,6 @@ env
 *.swo
 
 # Data (exclude large files)
-batch-processing/outputs/*
-!batch-processing/outputs/.gitkeep
 semantic-modeling-assistant-agentic-backend/data/*
 
 # Environment
