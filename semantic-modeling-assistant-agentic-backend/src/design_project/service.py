@@ -1101,15 +1101,17 @@ class DesignProjectService:
             print(f"  ... processed operation {i+1}")
         return skipped
 
-    def apply_current_iteration_changes(self, project_id: str, operations=None) -> Ontology:
+    def apply_current_iteration_changes(self, project_id: str, operations=None, completed_task_ids=None) -> Ontology:
         """
         Applies the provided ontology edit operations and returns the updated ontology.
         See apply_current_iteration_changes_with_report.
         """
-        return self.apply_current_iteration_changes_with_report(project_id, operations).ontology
+        return self.apply_current_iteration_changes_with_report(project_id, operations, completed_task_ids).ontology
 
     @_locked_by_project
-    def apply_current_iteration_changes_with_report(self, project_id: str, operations=None) -> AppliedIterationChanges:
+    def apply_current_iteration_changes_with_report(
+        self, project_id: str, operations=None, completed_task_ids=None
+    ) -> AppliedIterationChanges:
         """
         Applies the provided ontology edit operations to the current iteration.
         The current iteration must be in OPERATIONS_GENERATED status.
@@ -1118,6 +1120,8 @@ class DesignProjectService:
         Args:
             project_id (str): The ID of the project to apply changes to.
             operations: Optional list of IdentifiedOperations. If None, uses persisted operations.
+            completed_task_ids: Optional task IDs to complete even when none of their
+                operations are applied (all of them were rejected in review).
         
         Returns:
             AppliedIterationChanges: The updated ontology and the operations that could not be applied.
@@ -1171,7 +1175,7 @@ class DesignProjectService:
                 identified_op.created_from_task_id
                 for identified_op in ops_to_apply
                 if identified_op.created_from_task_id
-            }
+            } | set(completed_task_ids or [])
 
             if is_partial_apply and applied_task_ids:
                 remaining_tasks = []

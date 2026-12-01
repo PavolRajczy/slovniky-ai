@@ -403,6 +403,7 @@ class UpdateOperationRequest(BaseModel):
 class ApplyOperationsRequest(BaseModel):
     """Request to apply operations to ontology. The iteration_id is provided in the URL path."""
     operations: Optional[List[OntologyOperationModel]] = None  # Optional: uses persisted operations if not provided
+    task_ids: Optional[List[str]] = None  # Work items to complete even when all their operations were rejected
 
 
 class AddKnowledgeDocumentsRequest(BaseModel):

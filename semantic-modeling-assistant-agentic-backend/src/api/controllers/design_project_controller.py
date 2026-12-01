@@ -3321,7 +3321,8 @@ def apply_iteration_changes(project_id: str, iteration_id: str, request: ApplyOp
 
         applied = design_project_service.apply_current_iteration_changes_with_report(
             project_id=project_id,
-            operations=operations
+            operations=operations,
+            completed_task_ids=request.task_ids,
         )
         updated_ontology = applied.ontology
         if applied.skipped:

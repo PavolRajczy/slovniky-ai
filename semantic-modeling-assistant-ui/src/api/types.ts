@@ -471,6 +471,7 @@ export type PlanTasksRequest = {
 
 export type ApplyOperationsRequest = {
   operations?: OntologyOperationModel[]
+  task_ids?: string[]
 }
 
 export type AddKnowledgeDocumentsRequest = {
