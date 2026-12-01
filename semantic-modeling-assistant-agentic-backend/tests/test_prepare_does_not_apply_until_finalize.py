@@ -234,6 +234,24 @@ def test_task_without_proposals_returns_to_prepare_after_finalize():
         assert [task.id for task in after.currentIteration.finishedTasks] == ["t-1"]
 
 
+def test_finalize_with_all_changes_rejected_completes_only_that_task():
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        service = _make_service(tmp_dir, RecordingModeler())
+        project = _seed_project(service, ["t-1", "t-2"])
+
+        service.prepare_planned_iteration_task(project.id, "it-1", "t-1")
+        service.prepare_planned_iteration_task(project.id, "it-1", "t-2")
+
+        service.apply_current_iteration_changes(project.id, [], completed_task_ids=["t-1"])
+
+        after = service.store.load_project(project.id)
+        assert len(after.designedOntology.classes) == 0
+        assert after.currentIteration.status == DesignIterationStatus.OPERATIONS_GENERATED
+        assert [task.id for task in after.currentIteration.finishedTasks] == ["t-1"]
+        assert [task.id for task in after.currentIteration.plannedTasks] == ["t-2"]
+        assert [op.created_from_task_id for op in after.currentIteration.plannedOperations] == ["t-2"]
+
+
 def test_bulk_prepare_does_not_apply_between_tasks():
     with tempfile.TemporaryDirectory() as tmp_dir:
         modeler = RecordingModeler()

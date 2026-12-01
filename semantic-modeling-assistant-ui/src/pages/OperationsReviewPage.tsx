@@ -333,6 +333,7 @@ export function OperationsReviewPage() {
       const savedGuidance = await saveOptedInGuidance(rejectedIds)
       const data = await applyIteration(projectId!, iterationId!, {
         operations: approvedOperations,
+        task_ids: isScopedReview && taskId ? [taskId] : undefined,
       })
       return { ...data, savedGuidance }
     },
@@ -467,8 +468,8 @@ export function OperationsReviewPage() {
   const decidedCount = counts.approved + counts.rejected
   const reviewProgressPercent =
     counts.total > 0 ? Math.round((decidedCount / counts.total) * 100) : 0
-  const canFinalize =
-    isPrepared && approvedOperations.length > 0 && counts.pending === 0
+  const canFinalize = isPrepared && hasOperations && counts.pending === 0
+  const finishesWithoutChanges = isScopedReview && approvedOperations.length === 0
 
   const handleRegenerateChange = (operationId: string) => {
     setRegenerateTargetId(null)
@@ -485,15 +486,19 @@ export function OperationsReviewPage() {
 
   const applyButtonLabel = applyMutation.isPending
     ? 'Applying…'
-    : `Apply ${approvedOperations.length} kept change${approvedOperations.length === 1 ? '' : 's'}`
+    : finishesWithoutChanges
+      ? 'Finish work item without changes'
+      : `Apply ${approvedOperations.length} kept change${approvedOperations.length === 1 ? '' : 's'}`
 
   const applyButtonTitle = !isPrepared
     ? 'Direction is not ready for review yet.'
-    : approvedOperations.length === 0
-      ? 'Keep at least one change first.'
-      : isScopedReview && counts.pending > 0
-        ? `Decide ${counts.pending} pending change${counts.pending === 1 ? '' : 's'} first.`
-        : 'Apply the kept changes. The vocabulary is updated only after this step.'
+    : isScopedReview && counts.pending > 0
+      ? `Decide ${counts.pending} pending change${counts.pending === 1 ? '' : 's'} first.`
+      : finishesWithoutChanges
+        ? 'All changes were rejected. The work item is finished and the vocabulary stays unchanged.'
+        : approvedOperations.length === 0
+          ? 'Keep at least one change first.'
+          : 'Apply the kept changes. The vocabulary is updated only after this step.'
 
   const handleApplyClick = () => {
     if (isScopedReview && !canFinalize) return
@@ -954,9 +959,17 @@ export function OperationsReviewPage() {
       {finalizeConfirmOpen ? (
         <ConfirmDialog
           tone="primary"
-          title={`Apply ${approvedOperations.length} change${approvedOperations.length === 1 ? '' : 's'} to the vocabulary?`}
-          description="Kept changes are written to the vocabulary. The linked Dataspecer vocabulary and the OFN export are updated automatically. Rejected changes are left out."
-          confirmLabel="Apply changes"
+          title={
+            finishesWithoutChanges
+              ? 'Finish this work item without changes?'
+              : `Apply ${approvedOperations.length} change${approvedOperations.length === 1 ? '' : 's'} to the vocabulary?`
+          }
+          description={
+            finishesWithoutChanges
+              ? 'All proposed changes were rejected, so the vocabulary stays as it is. Rejection reasons marked as guidance are saved.'
+              : 'Kept changes are written to the vocabulary. The linked Dataspecer vocabulary and the OFN export are updated automatically. Rejected changes are left out.'
+          }
+          confirmLabel={finishesWithoutChanges ? 'Finish work item' : 'Apply changes'}
           isConfirmPending={applyMutation.isPending}
           onConfirm={() => applyMutation.mutate()}
           onCancel={() => setFinalizeConfirmOpen(false)}
@@ -1048,7 +1061,7 @@ function RejectionReasonEditor({
           {guidanceAlreadySaved ? (
             <span className="ml-1 text-slate-500">(already saved)</span>
           ) : (
-            <span className="block text-slate-500">Saved when you apply the kept changes or regenerate.</span>
+            <span className="block text-slate-500">Saved when you finish this review or regenerate.</span>
           )}
         </span>
       </label>
